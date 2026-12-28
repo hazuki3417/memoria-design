@@ -6,6 +6,16 @@ CI/CDは、変更を安全に統合し、再現可能なartifactを生成し、�
 
 この文書はCI/CD全体の責務と境界の正本とし、個別repositoryのworkflow名、command、実装詳細は各repositoryで管理します。build artifact、deploy、migration、rollbackの詳細は[ビルド・デプロイ](/build-deploy)、branchとReleaseの流れは[ブランチ戦略](/branch-strategy)、検証内容の詳細は[テスト設計](/test-design)を参照してください。
 
+## 開発・運用基盤の参照方針
+
+Memoriaの開発・運用基盤は、初期Releaseを経て運用段階に入ったxiv-craftsmanship（`hazuki3417/xiv-craftsmanship-web`、`xiv-craftsmanship-api`、`xiv-craftsmanship-db`、`xiv-craftsmanship-IaC`）で蓄積した改善を還元する方針とします。CI/CD、依存関係更新、branch / PR / Release運用、Infrastructure、deploy、監視・運用について、参照先の最新設計・実装を確認し、Product固有の要件に起因しない差異は原則として解消します。
+
+RepositoryはPrivate、契約はGitHub Proを移行後の前提とします。参照先についてもPrivate化・GitHub Pro移行を見据えた設計を確認し、Public Repository固有の機能や上位契約を必要とする機能を無条件に採用しません。Actionsの利用枠・費用、Security機能、Ruleset、Environmentの承認、artifact・registryへのアクセス、設計書の公開範囲は移行後の利用条件を確認します。
+
+自動mergeはDependabotが作成したPRのうち、安全性判定と必須Quality Gateを満たすものに限定する方針とします。具体的な適格条件、保護規則、有効化手順は[ブランチ戦略](/branch-strategy)と各Repositoryの実装に反映し、成立条件の確認前には有効化しません。通常の開発PR、Release、本番deployの承認を省略するものではありません。
+
+設計書の構成・粒度・管理方法はProduct規模の違いに起因する意図的な差異として維持します。参照先は改善の参照モデルであり、MemoriaのSource of Truthを置き換えません。採用した設計はMemoriaの既存Owner Documentと実装へ反映します。
+
 ## 基本原則
 
 - CIは変更を統合してよいかを機械的に検証する責務を持ちます。
