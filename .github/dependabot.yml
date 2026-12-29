@@ -3,13 +3,51 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
+      time: "15:00"
+      timezone: Asia/Tokyo
+    groups:
+      npm-compatible:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "patch"
+          - "minor"
+
+      # major更新や互換性を判定できない更新はレビュー対象とする。
+      npm-review:
+        applies-to: version-updates
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: "09:30"
+      timezone: Asia/Tokyo
     groups:
+      # Preserve the existing CodeQL group; review it manually before private migration.
       codeql-actions:
         patterns:
           - "github/codeql-action/*"
+
+      github-actions-compatible:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "dependabot/fetch-metadata"
+          - "github/codeql-action/*"
+        update-types:
+          - "patch"
+          - "minor"
+
+      github-actions-review:
+        applies-to: version-updates
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
