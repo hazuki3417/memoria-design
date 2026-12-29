@@ -74,6 +74,18 @@ PRは原則として通常のmerge commitでマージします。これにより
 - マージ済み作業ブランチはGitHubの自動削除設定、または人間の確認後に削除する
 - `main`と`develop`は削除対象にしない
 
+## Dependabotの自動マージ
+
+通常の開発PRに対する人間の確認・承認を省略しません。例外として、`develop`を対象とする同一RepositoryのDependabot PRについてのみ、次の成立条件をすべて満たす更新をGitHubのnative auto-merge（merge commit）へ委ねることができます。
+
+- Dependabotの作成者・commit・更新metadataを検証し、Repositoryが所有する適格性判定で許可された変更だけを対象とする。major更新、pre-1.0、prerelease、downgrade、判定不能な更新、権限・運用上の重要な変更は手動レビューとする。
+- draftではなく、判定対象のhead commitが現在のPRのheadと一致する。
+- `develop`にactive rulesetを設定し、PR経由、最新baseとの同期を要求するstrict required status checks、Repositoryごとの必須Quality Gate、`Dependabot Auto-merge Policy`を機械的に強制する。保護規則を迂回する権限でmergeしない。
+- 適格性判定workflowはPRのcodeをcheckout・実行せず、base commitの判定規則を使用する。適格性を失った場合は自動mergeを解除する。
+- Repositoryのauto-merge設定とworkflowの有効化は、上記の成立条件とCIの実行結果を確認し、人間の承認を得てから行う。条件が成立しない間は読み取り専用の判定に留める。
+
+`main`、Release、通常の開発PRはこの例外の対象外です。Repository固有の依存更新条件は各Repositoryの設定・判定scriptが所有し、CI/CD共通設計は[CI/CD](/ci-cd)を参照します。
+
 ## 派生元ブランチの取り込み
 
 作業中に派生元ブランチが更新された場合は、原則としてrebaseで取り込みます。
@@ -99,7 +111,7 @@ git push --force-with-lease
 2. 人間がローカルで実装・検証するか、ChatGPTの支援で変更を作成する。ChatGPT上では成果物を検証しない。
 3. 受け入れ条件と変更内容を確認し、作業ブランチから`develop`へ通常のPRを作成する。
 4. GitHub Actionsの結果、差分、受け入れ条件を確認する。
-5. 人間の承認後にPRをマージする。
+5. 人間の承認後にPRをマージする。上記の成立条件を満たすDependabot PRに限り、明示的に有効化した自動マージを例外として利用できる。
 6. マージ済みの作業ブランチを削除する。
 
 通常の機能・修正PRを`main`へ直接作成しません。
@@ -153,6 +165,8 @@ ReleaseからCDへの具体的な経路は現時点では暫定方針です。`m
 各リポジトリの`develop`へ互換性を保って統合し、リリース時に必要な組み合わせと順序を人間が確認します。
 
 ## 保護規則
+
+RepositoryはGitHub Proを前提にPrivateで運用し、保護規則をGitHub上で機械的に強制する方針とします。移行や設定反映前のRepositoryは、同じ設計上の条件を人間が確認します。実際の設定状況と未解決事項は[Issue #72](https://github.com/hazuki3417/memoria-design/issues/72)で管理します。
 
 GitHub上では、少なくとも`main`と`develop`に次の保護を設定します。
 
