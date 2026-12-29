@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   analyze:
+    # Code scanning is available for public repositories; GitHub Pro alone does not enable it for private repositories.
+    if: github.event.repository.private == false
     name: Analyze JavaScript/TypeScript
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -1,20 +1,43 @@
-name: quality
+name: CI / Quality Gate
 
 on:
   pull_request:
+    branches: [develop, main]
   push:
-    branches:
-      - develop
-      - main
+    branches: [develop, main]
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: quality-gate-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  dependabot-policy-test:
+    uses: ./.github/workflows/dependabot-policy-test.yml
+
+  required:
+    name: Quality Gate Result
+    if: always()
+    needs: [design, dependabot-policy-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Verify required checks
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          jq -e '(["design", "dependabot-policy-test"]) as $expected | . as $r |
+            (keys | sort) == ($expected | sort) and
+            all($expected[]; . as $name | $r[$name].result == "success")' <<< "$RESULTS" >/dev/null
+
   design:
     name: design
     runs-on: ubuntu-24.04
@@ -23,6 +46,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
