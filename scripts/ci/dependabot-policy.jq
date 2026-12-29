@@ -45,7 +45,7 @@ def action_file($names):
 if ($deps | type != "array" or length == 0) or ($changed | type != "array" or length == 0) then false
 elif ($deps | all(.[]; known_dependency and .packageEcosystem == "npm_and_yarn" and .directory == "/" and compatible(false))) then
   $changed | all(.[]; .status == "modified" and (.filename == "package.json" or .filename == "package-lock.json"))
-elif ($deps | all(.[]; known_dependency and .packageEcosystem == "github_actions" and .directory == "/" and .dependencyName != "dependabot/fetch-metadata" and (.dependencyName | startswith("github/codeql-action/") | not) and compatible(true))) then
+elif ($deps | all(.[]; known_dependency and .packageEcosystem == "github_actions" and .directory == "/" and .dependencyName != "dependabot/fetch-metadata" and compatible(true))) then
   ($deps | map(.dependencyName) | unique) as $names |
   ($changed | all(.[]; action_file($names))) and
   (($changed | map(changed_lines("+") | map(action_ref) | map(.name)) | add | unique) == $names)

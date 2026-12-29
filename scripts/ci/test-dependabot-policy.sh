@@ -50,7 +50,6 @@ check 'Actions major' false "$(jq -c '.[0] |= (.newVersion="5.0.0" | .updateType
 check 'Actions non-SHA reference' false "$actions" "$(action_files actions/checkout .github/workflows/quality-gate.yml actions/checkout v4.39.6)"
 check 'Actions changed source' false "$actions" "$(action_files actions/checkout .github/workflows/quality-gate.yml other/action)"
 check 'Actions policy workflow' false "$actions" "$(action_files actions/checkout .github/workflows/dependabot-policy.yml)"
-check 'CodeQL review' false "$(jq -c '.[0].dependencyName="github/codeql-action/init"' <<< "$actions")" "$(action_files github/codeql-action/init)"
 check 'Actions policy dependency' false "$(jq -c '.[0].dependencyName="dependabot/fetch-metadata"' <<< "$actions")" "$(action_files dependabot/fetch-metadata)"
 check 'Actions additional metadata without diff' false "$(jq -c '. + [.[0] | .dependencyName="other/action"]' <<< "$actions")" "$(action_files)"
 check 'Actions composite' true "$actions" "$(action_files actions/checkout .github/actions/setup-project/action.yml)"
