@@ -66,21 +66,30 @@ Pull Request CIでbuildしたartifactは検証用artifactとして扱えます�
 
 ### `develop`向けPRの必須Quality Gate
 
-`develop`へ変更を統合する通常のPull Requestでは、各repositoryが現在所有する次のQuality Gateを必須とします。workflowの分割方法やcommand名そのものを共通化するのではなく、各repositoryが自身の責務に応じたGateを所有します。
+xiv-craftsmanshipの運用を参照し、各Repositoryは`CI / Quality Gate`から必要な検証を実行し、最終jobの安定したcheck名 **`Quality Gate Result`** に結果を集約します。Repository固有の検証責務・command・workflowの分割方法は各Repositoryが所有します。
 
-| Repository | Required check | 保証する内容 |
-| --- | --- | --- |
-| `memoria-api` | `quality / api` | Goの静的検査、test、buildが成功すること |
-| `memoria-api` | `runtime-quality / runtime` | Development用Docker Compose定義を構築・起動でき、対象containerが継続稼働できること |
-| `memoria-web` | `quality / web` | GraphQL client生成、source check、型検査、unit test、Next.js build、client bundleへのserver secret混入検査が成功すること |
-| `memoria-IaC` | `quality / iac` | source formatting、TypeScript検査、Infrastructure test、CDK synthが成功すること |
-| `memoria-design` | `quality / design` | documentation siteをbuildできること |
+- `develop` / `main`向けPRではQuality Gateのworkflow自体をpath filterで省略しません。
+- 検証の実行・省略を変更内容に応じて選択する場合は、対象fileとcheckの対応、判定規則、判定規則自身のtestをRepositoryが管理します。未知のfile、空の差分、CI基盤の変更は必要な検証を全実行する保守的な扱いとし、判定不能を成功に置き換えません。
+- `Quality Gate Result`では必要jobの成功と、計画により不要と判定したjobのskipが一致することを検証します。失敗・cancel・必要jobのskip・結果の欠落は成功扱いしません。
+- `develop` / `main`統合後、Release PR、およびQuality Gateの手動実行は全checkを実行します。品質判定からRegistryへのpublishやdeployを分離します。
+- Dependabot適格性判定の回帰testをQuality Gateに含め、native auto-merge有効化時は`Dependabot Auto-merge Policy`もrulesetで要求します。
 
-これらは2026-08時点のrepository実装を基準とした初期必須Gateです。repositoryの責務やQuality Gate構成を変更する場合は、workflowだけを変更してrequired checkの意味を暗黙に変えず、必要に応じてこの設計とbranch protection設定も同時に更新します。
+対象Repositoryの移行先は次の構成とします。各実装のPR検証・required check設定が成立するまでは導入完了と扱いません。
 
-必須Gateの一部を一時的にskipしてmergeすることを通常運用にはしません。Gate自体の障害やGitHub Actions障害などで例外対応が必要になった場合は、理由と影響を明示した人間の判断として扱い、恒常的なbypass経路にはしません。
+| Repository | Quality Gate Resultで集約する検証 |
+| --- | --- |
+| `memoria-api` | Goの静的検査・test・build、PostgreSQL migration/schema snapshot、integration、Dependabot判定test |
+| `memoria-web` | Biome lint、TypeScript、unit test、Next.js build、Storybook Interaction、承認済みbaselineとのVRT、変更判定・集約のtest、Dependabot判定test |
+| `memoria-IaC` | Terraform移行後のfmt、両Root ModuleのBackendなし・Lockfile読み取り専用initとvalidate、Development runtimeのCompose構文・Shell構文、Dependabot判定test。AWS認証・plan・applyは行わない |
+| `memoria-design` | documentation site build、Dependabot判定test |
 
-`memoria-api`にはGraphQL / sqlcのgenerated codeを更新する`generate`処理がありますが、現行の`quality / api`はgenerated codeがschema / queryと同期していること自体を独立して保証していません。generated code consistencyを必須PR Gateへ追加するかは別途設計し、現時点では既存Gateの必須化を妨げないものとします。
+Webは変更内容に応じて検証を選択します。API・IaC・Designは既存checkの省略条件が未確立のため、当面は全checkを実行します。WebのVRT候補baseline生成はQuality Gateとは別の手動経路に留め、比較結果の代わりに候補生成の成功を利用しません。
+
+GitHub ProのPrivate運用ではCodeQL等のPublic前提の機能を必須checkとしません。DesignのCodeQLはPublicの間のみ実行し、Private化後は実行しません。必要なSecurity機能・承認の代替手段は利用可能なプランと要件に照らして検討します。
+
+従来の初期必須Gate（[Issue #69](https://github.com/hazuki3417/memoria-design/issues/69)）で求めていたAPI Development runtimeのbuild・起動確認、WebのGraphQL生成物同期・server secret混入検査等について、現行のWorkflowでの保証を再確認し、未統合のRuntime構築branchおよび既存の課題と照合して別途必須化の成立を確認します。これらを集約jobの導入だけで完了とみなさず、未確認・未移管分は[Issue #29](https://github.com/hazuki3417/memoria-design/issues/29)で追跡します。APIのgenerated code consistencyも同Issueおよび関連課題で実際の検証条件を確認します。
+
+必須Gateの一部を一時的にskipしてmergeすることを通常運用にはしません。Gate自体の障害やGitHub Actions障害などで例外対応が必要になった場合は、理由と影響を明示した人間の判断として扱い、恒常的なbypass経路にはしません。Rulesetの有効化条件は[ブランチ戦略](/branch-strategy)と[Issue #72](https://github.com/hazuki3417/memoria-design/issues/72)を参照します。
 
 ### `develop`統合後CI
 
