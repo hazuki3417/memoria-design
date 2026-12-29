@@ -78,8 +78,8 @@ xiv-craftsmanshipの運用を参照し、各Repositoryは`CI / Quality Gate`か�
 
 | Repository | Quality Gate Resultで集約する検証 |
 | --- | --- |
-| `memoria-api` | Goの静的検査・test・build、PostgreSQL migration/schema snapshot、integration、Dependabot判定test |
-| `memoria-web` | Biome lint、TypeScript、unit test、Next.js build、Storybook Interaction、承認済みbaselineとのVRT、変更判定・集約のtest、Dependabot判定test |
+| `memoria-api` | Goの静的検査・test・build、PostgreSQL migration/schema snapshot、integration、5種のlinux/amd64実行用Imageのbuild・構成検証、Dependabot判定test |
+| `memoria-web` | Biome lint、TypeScript、unit test、Next.js build、Web実行用Imageのbuild・Compose構成・起動health、Storybook Interaction、承認済みbaselineとのVRT、変更判定・集約のtest、Dependabot判定test |
 | `memoria-IaC` | Terraform fmt、両Root ModuleのBackendなし・Lockfile読み取り専用initとvalidate、Development runtimeのCompose構文・Shell構文、Dependabot判定test。AWS認証・plan・applyは行わない |
 | `memoria-design` | documentation site build、Dependabot判定test |
 
@@ -102,7 +102,18 @@ GitHub ProのPrivate運用では、CodeQLによるCode scanningを採用しま�
 - `develop`統合後CIの失敗は既に成立したmergeを自動的に巻き戻さず、原因を修正する新しい変更でbranchを正常状態へ戻します。
 - `develop`統合後CIからProduction deployを開始しません。
 
-`develop`への統合ごとにdeploy可能artifactをregistryへ永続保存するか、build verificationだけを行うかは現時点では固定しません。Releaseで再利用可能なartifactをどの段階から保持するかはartifact registry / retention設計と合わせて決定します。
+### Development向けApplication Imageの公開
+
+xiv-craftsmanshipと同様、通常のQuality Gateによる検証とGHCRへの公開を分離します。
+
+- Web・APIは、read-onlyの `container-validation.yml` を必須Quality Gateから呼び出し、公開せずに実行用Imageを検証します。
+- Development向けImageの公開は `develop` を対象にした手動実行の `CI / GHCR Images`（`deploy-to-ghcr.yml`）を入口とします。通常のPull RequestやpushだけではGHCRへ公開しません。
+- 手動実行では対象commitの全Quality Gateを再実行し、成功時のみ同commitの `publish-image.yml` を呼び出します。Registry変更は同一Repository内で直列化し、`packages: write` は発行jobのみに付与します。
+- Webは1つ、APIは5つのlinux/amd64 Imageを既存Runtimeの契約に従って公開します。Webは発行するImageそのものの起動healthも検証します。
+- OCI source/revision labelで出自を識別し、Private GHCRのSHA tagとManifest Digestを検証します。既存SHA tagは出自・platform・digestが適合するときだけ再利用し、上書きしません。Developmentの配置はDigestで固定し、GHCR公開をdeployの開始条件にはしません。
+- APIの5種すべてとWebの対象Digestの取得、実環境への配置・結合確認は別途実施します。Image buildだけでAPI全サービスの起動、認証、DB migration、画像処理等の実環境での成功を保証しません。
+
+正式Release時のversion tagおよびartifact保持・削除、Production deployの入口はRelease運用と合わせて設計します。
 
 ### Release PR CI
 
